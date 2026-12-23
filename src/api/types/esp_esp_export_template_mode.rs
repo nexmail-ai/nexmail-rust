@@ -1,0 +1,49 @@
+pub use crate::prelude::*;
+
+/// 'update' patches the previously-exported ESP template in place; 'create_new' creates a fresh one.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum EspExportTemplateMode {
+    Update,
+    CreateNew,
+    /// This variant is used for forward compatibility.
+    /// If the server sends a value not recognized by the current SDK version,
+    /// it will be captured here with the raw string value.
+    __Unknown(String),
+}
+impl Serialize for EspExportTemplateMode {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Update => serializer.serialize_str("update"),
+            Self::CreateNew => serializer.serialize_str("create_new"),
+            Self::__Unknown(val) => serializer.serialize_str(val),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for EspExportTemplateMode {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        match value.as_str() {
+            "update" => Ok(Self::Update),
+            "create_new" => Ok(Self::CreateNew),
+            _ => Ok(Self::__Unknown(value)),
+        }
+    }
+}
+
+impl fmt::Display for EspExportTemplateMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Update => write!(f, "update"),
+            Self::CreateNew => write!(f, "create_new"),
+            Self::__Unknown(val) => write!(f, "{}", val),
+        }
+    }
+}
+
+impl Default for EspExportTemplateMode {
+    fn default() -> Self {
+        Self::__Unknown(String::new())
+    }
+}
